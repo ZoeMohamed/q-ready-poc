@@ -4,7 +4,7 @@ from pathlib import Path
 
 from . import checks
 from .conformance import nist_cases
-from .runtime import start
+from .runtime import Fixture, start
 
 
 CODES = [f"{series}{number}" for series in ("H", "Q") for number in range(1, 6)]
@@ -28,23 +28,23 @@ def nist():
     return (keygen, sigver) == (25, 15), f"library only: key generation {keygen}/25; signature verification {sigver}/15"
 
 
-def inspect(target):
+def inspect(target, fixture=Fixture()):
     rows = {
         "H3": record(None, "algorithm-confusion token construction omitted"),
         "H5": checked(checks.source_scan, target),
         "Q5": checked(nist),
     }
     try:
-        with start(target) as (urls, keys):
+        with start(target, fixture=fixture) as (urls, signing_key):
             token = checks.access(urls)
             public = checks.jwks(urls)
             rows.update(
                 H1=checked(checks.corrupt_payload, urls, token),
-                H2=checked(checks.other_deployment, target, urls, token),
-                H4=checked(checks.expiry, target),
+                H2=checked(checks.other_deployment, target, urls, token, fixture),
+                H4=checked(checks.expiry, target, fixture),
                 Q1=checked(checks.verify_mldsa, token, public),
                 Q2=checked(checks.issuers, target, urls, token, public),
-                Q4=checked(checks.compatibility, urls, token, keys),
+                Q4=checked(checks.compatibility, urls, token, signing_key),
             )
             if rows["Q1"]["status"] == "ERROR":
                 rows["Q3"] = {"status": "ERROR", "evidence": "Q1 could not run"}
@@ -65,10 +65,16 @@ def main():
     parser = argparse.ArgumentParser(description="Check a trusted local token migration demo")
     parser.add_argument("target", type=Path)
     parser.add_argument("--json", type=Path, dest="report")
+    parser.add_argument("--service-python", type=Path, help="Python for the target services")
+    parser.add_argument("--rsa-public-name", help="target's filename for the old RSA public PEM")
     args = parser.parse_args()
     if not args.target.is_dir():
         parser.error("target must be an existing directory")
-    result = inspect(args.target.resolve())
+    public_name = args.rsa_public_name
+    if public_name and (Path(public_name).name != public_name or not public_name.endswith(".pem")):
+        parser.error("--rsa-public-name must be a PEM filename without directories")
+    python = str(args.service_python.absolute()) if args.service_python else Fixture().python
+    result = inspect(args.target.resolve(), Fixture(python, public_name))
     for code, check in result["checks"].items():
         print(f"{code} {check['status']:<14} {check['evidence']}")
     for name, score in result["scores"].items():

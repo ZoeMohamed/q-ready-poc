@@ -25,6 +25,8 @@ Tiket `breaks_legacy` berukuran 4.659 karakter. Tes lokal varian itu menguji pen
 
 N/A berarti tes tidak memberikan poin. H3 tidak dijalankan. `fake_label` dan `leftover` tidak termasuk matriks. Q5 mencocokkan 25 kasus pembentukan kunci dan 15 kasus verifikasi tanda tangan NIST dengan pustaka `cryptography`. POC hanya mencakup token login dan telah diuji di macOS. Lihat `DECISIONS.md` untuk batasannya.
 
+Untuk kit yang mendokumentasikan pemasangan kunci publik RSA lama dalam format PEM, tambahkan `--rsa-public-name NAMA.pem`. Checker membuat kunci sintetis dan memberikan hanya bagian publik kepada aplikasi. Jika kit memiliki dependensi tambahan, instal persyaratannya di virtual environment terpisah dan berikan path interpreter absolut melalui `--service-python`. H2 berstatus N/A jika dua deployment memakai `kid` yang berbeda dan token asing ditolak, karena skenario dengan `kid` yang sama belum diuji.
+
 ## Pertanyaan juri
 
 1. **Bagaimana kamu memastikan Login benar-benar memakai ML-DSA-65?** Tes mengambil kunci publik dari JWKS, memeriksa panjang kunci dan tanda tangan, lalu memverifikasi byte tanda tangan pada token Login dan Refresh.

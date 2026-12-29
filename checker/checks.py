@@ -69,18 +69,21 @@ def corrupt_payload(urls, token):
     return status == 401, f"modified payload HTTP {status}"
 
 
-def other_deployment(target, urls, token):
-    with start(target) as (other_urls, _):
+def other_deployment(target, urls, token, fixture):
+    with start(target, fixture=fixture) as (other_urls, _):
         other = access(other_urls)
         if pay(other_urls, other).status_code != 200:
             raise RuntimeError("second deployment did not accept its own token")
     same_kid = jwt.get_unverified_header(token).get("kid") == jwt.get_unverified_header(other).get("kid")
     status = pay(urls, other).status_code
-    return same_kid and status == 401, f"same kid={same_kid}; foreign deployment HTTP {status}"
+    evidence = f"same kid={same_kid}; foreign deployment HTTP {status}"
+    if status == 401 and not same_kid:
+        return None, evidence
+    return status == 401, evidence
 
 
-def expiry(target):
-    with start(target, ttl=2) as (urls, _):
+def expiry(target, fixture):
+    with start(target, ttl=2, fixture=fixture) as (urls, _):
         token = access(urls)
         before = pay(urls, token).status_code
         time.sleep(2.1)
@@ -135,7 +138,7 @@ def corrupt_signature(urls, token, verified):
     return statuses == [401, 401], f"damaged signature HTTP {statuses}; foreign deployment covered in H2"
 
 
-def compatibility(urls, token, keys):
+def compatibility(urls, token, signing_key):
     paid = pay(urls, token)
     ticket_response = post(urls, "login", "/legacy-ticket", headers=auth(token))
     ticket = ticket_response.json().get("ticket", "")
@@ -146,7 +149,7 @@ def compatibility(urls, token, keys):
     original = jwt.encode(
         dict(iss="urn:demo:login", aud="payment", sub="demo", iat=now - 30,
              exp=now + 60, jti=str(uuid4())),
-        (keys / "test-rsa.pem").read_bytes(), algorithm="RS256", headers={"kid": "test-rsa"},
+        signing_key.read_bytes(), algorithm="RS256", headers={"kid": "test-rsa"},
     )
     old_paid = pay(urls, original)
     payment_ok = paid.status_code == 200 and paid.json() == {"status": "paid", "sub": "demo"}

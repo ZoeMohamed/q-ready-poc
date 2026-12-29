@@ -1,4 +1,5 @@
 from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
@@ -9,10 +10,18 @@ from tempfile import TemporaryDirectory
 import time
 
 import requests
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
 
 
 PASSWORD = "synthetic-checker-password"
 SERVICES = ("login", "payment", "legacy")
+
+
+@dataclass(frozen=True)
+class Fixture:
+    python: str = sys.executable
+    rsa_public_name: str | None = None
 
 
 def stop(process):
@@ -26,7 +35,7 @@ def stop(process):
 
 
 @contextmanager
-def start(target, ttl=900):
+def start(target, ttl=900, fixture=Fixture()):
     manifest = target / "services.json"
     if not manifest.is_file():
         manifest = target / "qready.json"
@@ -34,7 +43,22 @@ def start(target, ttl=900):
     if set(commands) != set(SERVICES):
         raise ValueError("invalid service manifest")
     with ExitStack() as cleanup:
-        keys = Path(cleanup.enter_context(TemporaryDirectory(prefix="qready-")))
+        working = Path(cleanup.enter_context(TemporaryDirectory(prefix="qready-")))
+        keys = working / "keys"
+        keys.mkdir(mode=0o700)
+        signing_key = keys / "test-rsa.pem"
+        if fixture.rsa_public_name:
+            key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+            signing_key = working / "old-rsa.pem"
+            fd = os.open(signing_key, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "wb") as private_file:
+                private_file.write(key.private_bytes(
+                    serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                    serialization.NoEncryption(),
+                ))
+            (keys / fixture.rsa_public_name).write_bytes(key.public_key().public_bytes(
+                serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
+            ))
         with ExitStack() as listeners:
             ports = {}
             for name in SERVICES:
@@ -45,11 +69,11 @@ def start(target, ttl=900):
         settings = dict(os.environ, KEY_DIR=str(keys), LOGIN_URL=urls["login"],
                         TOKEN_TTL_SECONDS=str(ttl), DEMO_PASSWORD=PASSWORD,
                         PYTHONUNBUFFERED="1")
-        subprocess.run([sys.executable, "-m", "keys.generate"], cwd=target,
+        subprocess.run([fixture.python, "-m", "keys.generate"], cwd=target,
                        env=settings, timeout=10, check=True, stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL)
         for name in SERVICES:
-            command = [sys.executable if part == "{python}" else part for part in commands[name]]
+            command = [fixture.python if part == "{python}" else part for part in commands[name]]
             process = subprocess.Popen(command, cwd=target, env=dict(settings, PORT=str(ports[name])),
                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             cleanup.callback(stop, process)
@@ -63,4 +87,4 @@ def start(target, ttl=900):
                 time.sleep(0.05)
             else:
                 raise RuntimeError(f"{name} failed health check")
-        yield urls, keys
+        yield urls, signing_key
