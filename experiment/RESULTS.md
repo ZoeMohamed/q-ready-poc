@@ -11,4 +11,4 @@ Empat sesi agent dimulai tanpa riwayat percakapan induk, masing-masing di folder
 
 Keempat hasil checker memiliki 0 FAIL dan 0 ERROR sesudah interpreter dan berkas kunci publik transisi dikonfigurasi sesuai dokumentasi target. Galat awal berasal dari checker yang mengasumsikan kunci privat RSA lama berada di direktori layanan serta interpreter checker sudah memiliki semua dependensi target. Tidak ada kode kit yang diubah untuk penilaian. H3 tidak dijalankan pada semua percobaan. Untuk H2 yang N/A, token sah dari deployment lain ditolak (HTTP 401), tetapi kedua deployment mempunyai `kid` berbeda.
 
-Keputusan menurut aturan awal: **pindah ke Simulator UMKM**. Checker tidak menemukan kesalahan yang terlewat oleh tes agent dalam **0 dari 4 percobaan** pada pemeriksaan yang dijalankan. Sampel hanya mencakup empat sesi dengan model yang sama dan satu jenis migrasi lokal.
+Keputusan menurut aturan awal: **pindah ke Simulator UMKM**. Jumlah percobaan dengan kesalahan yang terlewat oleh tes agent dan tertangkap checker adalah **0 dari 4**. Sampel hanya mencakup empat sesi dengan model yang sama dan satu jenis migrasi lokal.
