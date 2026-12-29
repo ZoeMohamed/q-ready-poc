@@ -1,0 +1,1 @@
+Direktori kunci uji sintetis. Jalankan `python -m keys.generate` untuk membuat seed ML-DSA-65 dan mengekspor JWK publik RSA uji. Bila `test-rsa.pem` belum ada, generator membuat kunci RSA uji untuk tes kompatibilitas. Jangan gunakan kunci ini di produksi.

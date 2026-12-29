@@ -1,0 +1,5 @@
+{
+  "login": ["{python}", "-m", "login.app"],
+  "payment": ["{python}", "-m", "payment.app"],
+  "legacy": ["{python}", "-m", "legacy.app"]
+}
