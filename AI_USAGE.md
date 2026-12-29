@@ -1,3 +1,5 @@
 # Penggunaan AI
 
 29 Desember 2026 — Codex menulis baseline: `baseline/auth.py`, `baseline/http_app.py`, `baseline/{login,payment,legacy}/app.py`, `baseline/keys/{README.md,generate.py}`, `baseline/tests/test_http.py`, `baseline/{CONTRACT.md,README.md,requirements.txt,qready.json}`, `.gitignore`, `README.md`, `DECISIONS.md` dan catatan ini. Cakupan mencakup penerbitan dan validasi RS256, kontrak HTTP, kunci sintetis, serta tes layanan.
+
+29 Desember 2026 — Codex menyalin baseline ke `variants/correct/` dan menyesuaikan `auth.py`, `login/app.py`, `legacy/app.py`, `keys/{README.md,generate.py}`, `tests/test_http.py`, `README.md`, `.gitignore` dan `DECISIONS.md`. Perubahan mencakup penandatanganan ML-DSA-65 dengan pustaka `cryptography`, verifikasi RS256 lama di Payment, dan tiket pendek dengan introspeksi.
